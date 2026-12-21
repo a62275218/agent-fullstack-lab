@@ -12,7 +12,12 @@ import argparse
 import time
 from collections.abc import Iterator
 
-from agent_lab.config import Settings, create_openai_client, get_settings
+from agent_lab.config import (
+    Settings,
+    call_with_model_fallback,
+    create_openai_client,
+    get_settings,
+)
 
 
 def stream_reply(
@@ -40,14 +45,23 @@ def stream_reply(
         return
 
     client = create_openai_client(cfg)
-    stream = client.chat.completions.create(
-        model=cfg.llm_model,
-        messages=[
-            {"role": "system", "content": "你是一位简洁、务实的 AI Agent 工程导师，用中文回答。"},
-            {"role": "user", "content": prompt},
-        ],
-        stream=True,
-    )
+
+    def _open_stream(model_name: str):
+        return client.chat.completions.create(
+            model=model_name,
+            messages=[
+                {
+                    "role": "system",
+                    "content": "你是一位简洁、务实的 AI Agent 工程导师，用中文回答。",
+                },
+                {"role": "user", "content": prompt},
+            ],
+            stream=True,
+        )
+
+    used_model, stream = call_with_model_fallback(_open_stream, cfg)
+    if used_model != cfg.llm_model:
+        print(f"[使用备用模型: {used_model}]")
     for chunk in stream:
         if not chunk.choices:
             continue

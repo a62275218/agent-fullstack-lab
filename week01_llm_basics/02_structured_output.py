@@ -13,7 +13,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from agent_lab.config import Settings, create_openai_client, get_settings
+from agent_lab.config import (
+    Settings,
+    call_with_model_fallback,
+    create_openai_client,
+    get_settings,
+)
 
 
 class SubTask(BaseModel):
@@ -65,17 +70,24 @@ def generate_task_plan(goal: str, settings: Settings | None = None) -> TaskPlan:
         )
 
     client = create_openai_client(cfg)
-    completion = client.chat.completions.parse(
-        model=cfg.llm_model,
-        messages=[
-            {
-                "role": "system",
-                "content": "你是一位擅长全栈 AI Agent 架构的技术规划师，请拆分出可执行的小任务。",
-            },
-            {"role": "user", "content": f"请为以下目标制定执行计划：{goal}"},
-        ],
-        response_format=TaskPlan,
+    used_model, completion = call_with_model_fallback(
+        lambda model_name: client.chat.completions.parse(
+            model=model_name,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "你是一位擅长全栈 AI Agent 架构的技术规划师，请拆分出可执行的小任务。"
+                    ),
+                },
+                {"role": "user", "content": f"请为以下目标制定执行计划：{goal}"},
+            ],
+            response_format=TaskPlan,
+        ),
+        cfg,
     )
+    if used_model != cfg.llm_model:
+        print(f"[使用备用模型: {used_model}]")
     parsed = completion.choices[0].message.parsed
     if parsed is None:
         raise ValueError("模型未返回符合 TaskPlan Schema 的结构化结果。")

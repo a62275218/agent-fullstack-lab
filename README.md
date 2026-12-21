@@ -47,7 +47,9 @@ uv run ruff check .
    ```env
    LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
    LLM_API_KEY=你的真实AIza开头的Key
-   LLM_MODEL=gemini-3.8-flash
+   LLM_MODEL=gemini-3.5-flash-lite
+   # 主模型 503 过载 / 429 限流 / 连接抖动时自动按顺序切换备用模型
+   LLM_FALLBACK_MODELS=gemini-3.1-flash-lite,gemini-4-hydrogen,gemini-3.8-flash
    MOCK_LLM=0
    ```
 4. 验证你的 Key 可用的真实模型列表（如果未来模型 ID 轮换，改 `LLM_MODEL` 即可）：

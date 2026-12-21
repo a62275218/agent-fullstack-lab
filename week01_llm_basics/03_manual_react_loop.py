@@ -20,7 +20,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from agent_lab.config import Settings, create_openai_client, get_settings
+from agent_lab.config import (
+    Settings,
+    call_with_model_fallback,
+    create_openai_client,
+    get_settings,
+)
 
 # ---------------------------------------------------------------------------
 # 1. 定义本地工具（Tools）与 JSON Schema
@@ -246,11 +251,16 @@ def run_agent(
             tool_calls = assistant_msg["tool_calls"]
         else:
             assert client is not None
-            response = client.chat.completions.create(
-                model=cfg.llm_model,
-                messages=messages,  # type: ignore[arg-type]
-                tools=TOOL_SCHEMAS,  # type: ignore[arg-type]
+            used_model, response = call_with_model_fallback(
+                lambda model_name: client.chat.completions.create(
+                    model=model_name,
+                    messages=messages,  # type: ignore[arg-type]
+                    tools=TOOL_SCHEMAS,  # type: ignore[arg-type]
+                ),
+                cfg,
             )
+            if verbose and used_model != cfg.llm_model:
+                print(f"  [Step {step}] 使用备用模型: {used_model}")
             msg = response.choices[0].message
             content = msg.content or ""
             tool_calls = [
