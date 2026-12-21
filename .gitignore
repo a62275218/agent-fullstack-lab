@@ -1,0 +1,34 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Environment & secrets (NEVER commit real API keys)
+.env
+.env.local
+.env.*.local
+*.key
+
+# Node / Frontend (Week 2+)
+node_modules/
+.next/
+out/
+
+# Local databases & checkpoints (Week 3–4+)
+*.db
+*.sqlite
+*.sqlite3
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
